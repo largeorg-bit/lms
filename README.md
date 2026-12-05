@@ -20,6 +20,7 @@ python manage.py runserver
 | GET, PUT, PATCH, DELETE | `/api/courses/{id}/` | просмотр, изменение, удаление курса |
 | GET, POST | `/api/lessons/` | список уроков, создание |
 | GET, PUT, PATCH, DELETE | `/api/lessons/{id}/` | просмотр, изменение, удаление урока |
+| GET | `/api/payments/` | список платежей с фильтрами и сортировкой |
 
 Урок связан с курсом через обязательное поле `course` (ID курса). Поля `preview` принимают загрузку файла; в Postman для них используйте `form-data`.
 
@@ -40,3 +41,13 @@ python manage.py runserver
 ```
 
 Для картинок отправляйте запрос как `multipart/form-data`. SQLite используется по умолчанию. Авторизация и права на изменение ресурсов не включены согласно условию задания.
+
+## Платежи
+
+Чтобы добавить в базу учебные примеры платежей, выполните:
+
+```powershell
+python manage.py create_sample_payments
+```
+
+Список платежей можно сортировать по дате параметром `ordering=payment_date` или `ordering=-payment_date`. Доступны фильтры `course` и `lesson` по ID, а также `payment_method` со значениями `cash` или `transfer`. Например: `/api/payments/?payment_method=transfer&ordering=-payment_date`.
