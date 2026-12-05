@@ -49,6 +49,11 @@
           "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"course\": {{course_id}},\n  \"title\": \"Первый урок\",\n  \"description\": \"Введение в курс\",\n  \"video_url\": \"https://example.com/video\"\n}", "options": { "raw": { "language": "json" } } }, "url": "{{base_url}}/api/lessons/" }
         },
         {
+          "name": "Проверить уроки и их количество в курсе",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('В курсе есть количество и список уроков', function () {", "  pm.response.to.have.status(200);", "  const course = pm.response.json();", "  pm.expect(course).to.have.property('lesson_count');", "  pm.expect(course).to.have.property('lessons');", "  pm.expect(course.lesson_count).to.eql(course.lessons.length);", "});"] } }],
+          "request": { "method": "GET", "url": "{{base_url}}/api/courses/{{course_id}}/" }
+        },
+        {
           "name": "Получить список уроков",
           "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Список уроков получен', function () { pm.response.to.have.status(200); });"] } }],
           "request": { "method": "GET", "url": "{{base_url}}/api/lessons/" }
@@ -79,6 +84,11 @@
       "name": "Удалить курс",
       "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Курс удалён', function () { pm.response.to.have.status(204); });"] } }],
       "request": { "method": "DELETE", "url": "{{base_url}}/api/courses/{{course_id}}/" }
+    },
+    {
+      "name": "Получить платежи с сортировкой и фильтрами",
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Список платежей получен', function () { pm.response.to.have.status(200); });"] } }],
+      "request": { "method": "GET", "url": "{{base_url}}/api/payments/?ordering=-payment_date&payment_method=transfer" }
     }
   ]
 }

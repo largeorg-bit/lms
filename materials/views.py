@@ -5,7 +5,7 @@ from .serializers import CourseSerializer, LessonSerializer
 
 
 class CourseViewSet(viewsets.ModelViewSet):
-    queryset = Course.objects.all().order_by("id")
+    queryset = Course.objects.all().order_by("id").prefetch_related("lessons")
     serializer_class = CourseSerializer
 
 
