@@ -20,13 +20,19 @@ class Command(BaseCommand):
 
         course, _ = Course.objects.get_or_create(
             title="Учебный курс Django",
-            defaults={"description": "Пример курса для учебного проекта"},
+            defaults={"description": "Пример курса для учебного проекта", "owner": user},
         )
+        if course.owner_id is None:
+            course.owner = user
+            course.save(update_fields=["owner"])
         lesson, _ = Lesson.objects.get_or_create(
             course=course,
             title="Первый урок",
-            defaults={"description": "Пример урока", "video_url": "https://example.com/video"},
+            defaults={"description": "Пример урока", "video_url": "https://example.com/video", "owner": user},
         )
+        if lesson.owner_id is None:
+            lesson.owner = user
+            lesson.save(update_fields=["owner"])
 
         Payment.objects.get_or_create(
             user=user,
