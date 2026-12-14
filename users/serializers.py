@@ -27,10 +27,6 @@ class UserSerializer(serializers.ModelSerializer):
         return instance
 
 
-class RegistrationSerializer(UserSerializer):
-    password = serializers.CharField(write_only=True)
-
-
 class PaymentSerializer(serializers.ModelSerializer):
     class Meta:
         model = Payment
