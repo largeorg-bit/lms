@@ -2,7 +2,7 @@ from rest_framework import generics, viewsets
 from rest_framework.permissions import IsAuthenticated
 
 from .models import Course, Lesson
-from .permissions import IsModerator, IsModeratorOrOwner, IsOwner
+from .permissions import IsModerator, IsModeratorOrOwner, IsNotModerator, IsOwner
 from .serializers import CourseSerializer, LessonSerializer
 
 
@@ -24,7 +24,7 @@ class CourseViewSet(viewsets.ModelViewSet):
         elif self.action in ("update", "partial_update"):
             permission_classes = [IsAuthenticated & (IsModerator | IsOwner)]
         elif self.action == "destroy":
-            permission_classes = [IsAuthenticated & ~IsModerator & IsOwner]
+            permission_classes = [IsAuthenticated & IsNotModerator & IsOwner]
         else:
             permission_classes = [IsAuthenticated & (IsModerator | IsOwner)]
         return [permission() for permission in permission_classes]
@@ -66,7 +66,7 @@ class LessonRetrieveUpdateDestroyAPIView(generics.RetrieveUpdateDestroyAPIView):
 
     def get_permissions(self):
         if self.request.method == "DELETE":
-            permission_classes = [IsAuthenticated & ~IsModerator & IsOwner]
+            permission_classes = [IsAuthenticated & IsNotModerator & IsOwner]
         else:
             permission_classes = [IsAuthenticated & (IsModerator | IsOwner)]
         return [permission() for permission in permission_classes]

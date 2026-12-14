@@ -22,6 +22,20 @@ class IsOwner(BasePermission):
         return obj.owner_id == request.user.id
 
 
+class IsNotModerator(BasePermission):
+    """Запрещает доступ модераторам, но не мешает проверке владельца объекта."""
+
+    def has_permission(self, request, view):
+        return bool(
+            request.user
+            and request.user.is_authenticated
+            and not request.user.groups.filter(name="Модераторы").exists()
+        )
+
+    def has_object_permission(self, request, view, obj):
+        return True
+
+
 class IsModeratorOrOwner(BasePermission):
     """Разрешает просмотр и изменение модератору или владельцу."""
 
