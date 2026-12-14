@@ -1,14 +1,18 @@
 # LMS API
 
-Учебный backend для LMS на Django и Django REST Framework. Пользователь входит по email; доступ к API открыт для проверки CRUD.
+Учебный backend для LMS на Django и Django REST Framework. Пользователь входит по email, а API использует JWT-токены.
+
+Используется PostgreSQL. Настройки проекта читаются из файла `.env` или переменных окружения. Файл `.env` не добавляется в Git.
 
 ## Запуск
 
 ```powershell
 py -m venv .venv
 .\.venv\Scripts\Activate.ps1
+Copy-Item .env.example .env
 python -m pip install -r requirements.txt
 python manage.py migrate
+python manage.py create_moderator_group
 python manage.py runserver
 ```
 
@@ -21,12 +25,17 @@ python manage.py runserver
 | GET, POST | `/api/lessons/` | список уроков, создание |
 | GET, PUT, PATCH, DELETE | `/api/lessons/{id}/` | просмотр, изменение, удаление урока |
 | GET | `/api/payments/` | список платежей с фильтрами и сортировкой |
+| POST | `/api/token/` | получение пары JWT-токенов по email и паролю |
+| POST | `/api/token/refresh/` | обновление access-токена по refresh-токену |
+| GET | `/api/users/` | список пользователей (нужен токен) |
+| POST | `/api/users/` | регистрация пользователя без токена |
+| GET, PUT, PATCH, DELETE | `/api/users/{id}/` | просмотр и изменение пользователя (нужен токен) |
 
 Урок связан с курсом через обязательное поле `course` (ID курса). Поля `preview` принимают загрузку файла; в Postman для них используйте `form-data`.
 
 ## Проверка в Postman
 
-Импортируйте коллекцию `postman/LMS.postman_collection.json` в Postman, запустите сервер и выполните запросы по порядку. Коллекция проверяет создание, получение, изменение и удаление курсов и уроков.
+Импортируйте коллекцию `postman/LMS.postman_collection.json` в Postman, запустите сервер и выполните запросы по порядку. Сначала коллекция зарегистрирует пользователя и получит JWT, затем проверит запрет запроса без токена и CRUD курсов/уроков владельца.
 
 Пример создания курса:
 
@@ -40,7 +49,15 @@ python manage.py runserver
 {"course":1,"title":"Первый урок","description":"Введение","video_url":"https://example.com/video"}
 ```
 
-Для картинок отправляйте запрос как `multipart/form-data`. SQLite используется по умолчанию. Авторизация и права на изменение ресурсов не включены согласно условию задания.
+Для картинок отправляйте запрос как `multipart/form-data`. SQLite используется по умолчанию.
+
+Для регистрации отправьте POST на `/api/users/` с email, паролем и, при необходимости, полями профиля. Пароль сохраняется в хэшированном виде через `create_user`. Затем получите токен запросом POST на `/api/token/` с email и паролем. Передавайте access-токен в заголовке `Authorization: Bearer <токен>`. POST-регистрация и получение/обновление токена доступны без авторизации; остальные API-эндпоинты требуют токен.
+
+Перед запуском скопируйте `.env.example` в `.env` и укажите пароль пользователя PostgreSQL в `DB_PASSWORD`. База `lms` должна быть создана в PostgreSQL. Можно также задавать эти переменные в системе без файла `.env`.
+
+При создании курса или урока владельцем автоматически становится текущий пользователь. Обычный пользователь видит, меняет и удаляет только свои материалы. Модератор видит и меняет любые курсы и уроки, но не может создавать или удалять их. Чтобы назначить модератора, сначала выполните `python manage.py create_moderator_group`, затем добавьте пользователя в группу «Модераторы» через `/admin/`.
+
+Проверка модератора в Postman: зарегистрируйте второго пользователя через POST `/api/users/`, назначьте ему группу через админку и получите его токен через `/api/token/`. В переменных коллекции укажите этот access-токен в `moderator_access_token`, затем выполните запросы из раздела проверки модератора: GET и PATCH чужого курса/урока должны пройти, POST и DELETE должны вернуть `403`. Чтобы проверить владельца, зарегистрируйте обычного второго пользователя, получите его токен и запросите объект, созданный первым: эндпоинт вернет `404`.
 
 ## Платежи
 
@@ -50,4 +67,4 @@ python manage.py runserver
 python manage.py create_sample_payments
 ```
 
-Список платежей можно сортировать по дате параметром `ordering=payment_date` или `ordering=-payment_date`. Доступны фильтры `course` и `lesson` по ID, а также `payment_method` со значениями `cash` или `transfer`. Например: `/api/payments/?payment_method=transfer&ordering=-payment_date`.
+Список платежей можно сортировать по дате параметром `ordering=payment_date` или `ordering=-payment_date`. Доступны фильтры `course` и `lesson` по ID, а также `payment_method` со значениями `cash` или `transfer`. Например: `/api/payments/?payment_method=transfer&ordering=-payment_date` (также нужен JWT-токен).
