@@ -28,7 +28,7 @@
             { "listen": "prerequest", "script": { "type": "text/javascript", "exec": ["pm.collectionVariables.set('user_email', 'student-' + Date.now() + '@example.com');"] } },
             { "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Пользователь зарегистрирован', function () { pm.response.to.have.status(201); });"] } }
           ],
-          "request": { "auth": { "type": "noauth" }, "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"email\": \"{{user_email}}\",\n  \"password\": \"{{user_password}}\",\n  \"first_name\": \"Пётр\"\n}", "options": { "raw": { "language": "json" } } }, "url": "{{base_url}}/api/register/" }
+          "request": { "auth": { "type": "noauth" }, "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"email\": \"{{user_email}}\",\n  \"password\": \"{{user_password}}\",\n  \"first_name\": \"Пётр\"\n}", "options": { "raw": { "language": "json" } } }, "url": "{{base_url}}/api/users/" }
         },
         {
           "name": "Получить JWT-токены",

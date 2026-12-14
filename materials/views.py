@@ -19,6 +19,8 @@ class CourseViewSet(viewsets.ModelViewSet):
     def get_permissions(self):
         if self.action == "create":
             permission_classes = [IsAuthenticated & ~IsModerator]
+        elif self.action == "list":
+            permission_classes = [IsAuthenticated]
         elif self.action in ("update", "partial_update"):
             permission_classes = [IsAuthenticated & (IsModerator | IsOwner)]
         elif self.action == "destroy":
@@ -43,6 +45,8 @@ class LessonListCreateAPIView(generics.ListCreateAPIView):
     def get_permissions(self):
         if self.request.method == "POST":
             permission_classes = [IsAuthenticated & ~IsModerator]
+        elif self.request.method == "GET":
+            permission_classes = [IsAuthenticated]
         else:
             permission_classes = [IsAuthenticated & (IsModerator | IsOwner)]
         return [permission() for permission in permission_classes]
