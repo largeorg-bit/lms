@@ -9,6 +9,8 @@
     { "key": "user_email", "value": "" },
     { "key": "user_password", "value": "studentpass123" },
     { "key": "access_token", "value": "" },
+    { "key": "other_user_email", "value": "" },
+    { "key": "other_access_token", "value": "" },
     { "key": "refresh_token", "value": "" },
     { "key": "moderator_access_token", "value": "" },
     { "key": "course_id", "value": "" },
@@ -34,6 +36,19 @@
           "name": "Получить JWT-токены",
           "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Получены JWT-токены', function () { pm.response.to.have.status(200); });", "const tokens = pm.response.json();", "pm.collectionVariables.set('access_token', tokens.access);", "pm.collectionVariables.set('refresh_token', tokens.refresh);"] } }],
           "request": { "auth": { "type": "noauth" }, "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"email\": \"{{user_email}}\",\n  \"password\": \"{{user_password}}\"\n}", "options": { "raw": { "language": "json" } } }, "url": "{{base_url}}/api/token/" }
+        },
+        {
+          "name": "Зарегистрировать второго пользователя для проверки владельца",
+          "event": [
+            { "listen": "prerequest", "script": { "type": "text/javascript", "exec": ["pm.collectionVariables.set('other_user_email', 'other-' + Date.now() + '@example.com');"] } },
+            { "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Второй пользователь зарегистрирован', function () { pm.response.to.have.status(201); });", "pm.collectionVariables.set('other_user_id', pm.response.json().id);"] } }
+          ],
+          "request": { "auth": { "type": "noauth" }, "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"email\": \"{{other_user_email}}\",\n  \"password\": \"{{user_password}}\",\n  \"first_name\": \"Другой пользователь\"\n}", "options": { "raw": { "language": "json" } } }, "url": "{{base_url}}/api/users/" }
+        },
+        {
+          "name": "Получить токен второго пользователя",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Второй пользователь получил JWT', function () { pm.response.to.have.status(200); });", "pm.collectionVariables.set('other_access_token', pm.response.json().access);"] } }],
+          "request": { "auth": { "type": "noauth" }, "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"email\": \"{{other_user_email}}\",\n  \"password\": \"{{user_password}}\"\n}", "options": { "raw": { "language": "json" } } }, "url": "{{base_url}}/api/token/" }
         },
         {
           "name": "Проверить запрет без токена",
@@ -108,6 +123,36 @@
       ]
     },
     {
+      "name": "Проверка доступа только к своим материалам",
+      "item": [
+        {
+          "name": "Второй пользователь не видит курс владельца в списке",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('В списке нет чужого курса', function () {", "  pm.response.to.have.status(200);", "  const courses = pm.response.json();", "  pm.expect(courses.some(function (course) { return course.id === Number(pm.collectionVariables.get('course_id')); })).to.eql(false);", "});"] } }],
+          "request": { "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{other_access_token}}", "type": "string" }] }, "method": "GET", "url": "{{base_url}}/api/courses/" }
+        },
+        {
+          "name": "Второй пользователь не может открыть чужой курс",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Чужой курс недоступен', function () { pm.response.to.have.status(404); });"] } }],
+          "request": { "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{other_access_token}}", "type": "string" }] }, "method": "GET", "url": "{{base_url}}/api/courses/{{course_id}}/" }
+        },
+        {
+          "name": "Второй пользователь не может изменить чужой курс",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Изменение чужого курса недоступно', function () { pm.response.to.have.status(404); });"] } }],
+          "request": { "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{other_access_token}}", "type": "string" }] }, "method": "PATCH", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"title\": \"Чужой курс\"\n}", "options": { "raw": { "language": "json" } } }, "url": "{{base_url}}/api/courses/{{course_id}}/" }
+        },
+        {
+          "name": "Второй пользователь не может открыть чужой урок",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Чужой урок недоступен', function () { pm.response.to.have.status(404); });"] } }],
+          "request": { "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{other_access_token}}", "type": "string" }] }, "method": "GET", "url": "{{base_url}}/api/lessons/{{lesson_id}}/" }
+        },
+        {
+          "name": "Второй пользователь не может удалить чужой урок",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Удаление чужого урока недоступно', function () { pm.response.to.have.status(404); });"] } }],
+          "request": { "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{other_access_token}}", "type": "string" }] }, "method": "DELETE", "url": "{{base_url}}/api/lessons/{{lesson_id}}/" }
+        }
+      ]
+    },
+    {
       "name": "Проверка прав модератора (укажите moderator_access_token)",
       "item": [
         {
@@ -166,6 +211,31 @@
       "name": "Получить платежи с сортировкой и фильтрами",
       "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Список платежей получен', function () { pm.response.to.have.status(200); });"] } }],
       "request": { "method": "GET", "url": "{{base_url}}/api/payments/?ordering=-payment_date&payment_method=transfer" }
+    },
+    {
+      "name": "CRUD пользователя",
+      "item": [
+        {
+          "name": "Получить список пользователей с токеном",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Список пользователей требует токен и доступен с ним', function () { pm.response.to.have.status(200); });"] } }],
+          "request": { "method": "GET", "url": "{{base_url}}/api/users/" }
+        },
+        {
+          "name": "Получить пользователя",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Пользователь получен', function () { pm.response.to.have.status(200); });"] } }],
+          "request": { "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{other_access_token}}", "type": "string" }] }, "method": "GET", "url": "{{base_url}}/api/users/{{other_user_id}}/" }
+        },
+        {
+          "name": "Изменить пользователя",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Пользователь изменён', function () { pm.response.to.have.status(200); });"] } }],
+          "request": { "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{other_access_token}}", "type": "string" }] }, "method": "PATCH", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"city\": \"Екатеринбург\"\n}", "options": { "raw": { "language": "json" } } }, "url": "{{base_url}}/api/users/{{other_user_id}}/" }
+        },
+        {
+          "name": "Удалить пользователя",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Пользователь удалён', function () { pm.response.to.have.status(204); });"] } }],
+          "request": { "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{other_access_token}}", "type": "string" }] }, "method": "DELETE", "url": "{{base_url}}/api/users/{{other_user_id}}/" }
+        }
+      ]
     }
   ]
 }
