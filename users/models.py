@@ -1,5 +1,6 @@
 from django.contrib.auth.base_user import AbstractBaseUser, BaseUserManager
 from django.contrib.auth.models import PermissionsMixin
+from django.conf import settings
 from django.db import models
 
 
@@ -42,3 +43,20 @@ class User(AbstractBaseUser, PermissionsMixin):
 
     def __str__(self):
         return self.email
+
+
+class Payment(models.Model):
+    PAYMENT_METHODS = [
+        ("cash", "Наличные"),
+        ("transfer", "Перевод на счет"),
+    ]
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="payments", verbose_name="пользователь")
+    payment_date = models.DateTimeField("дата оплаты", auto_now_add=True)
+    course = models.ForeignKey("materials.Course", on_delete=models.SET_NULL, related_name="payments", blank=True, null=True, verbose_name="оплаченный курс")
+    lesson = models.ForeignKey("materials.Lesson", on_delete=models.SET_NULL, related_name="payments", blank=True, null=True, verbose_name="оплаченный урок")
+    amount = models.DecimalField("сумма оплаты", max_digits=10, decimal_places=2)
+    payment_method = models.CharField("способ оплаты", max_length=20, choices=PAYMENT_METHODS)
+
+    def __str__(self):
+        return f"{self.user} — {self.amount}"
