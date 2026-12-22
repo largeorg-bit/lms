@@ -93,7 +93,7 @@
         {
           "name": "Создать урок",
           "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Урок создан', function () { pm.response.to.have.status(201); });", "pm.collectionVariables.set('lesson_id', pm.response.json().id);"] } }],
-          "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"course\": {{course_id}},\n  \"title\": \"Первый урок\",\n  \"description\": \"Введение в курс\",\n  \"video_url\": \"https://example.com/video\"\n}", "options": { "raw": { "language": "json" } } }, "url": "{{base_url}}/api/lessons/" }
+          "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"course\": {{course_id}},\n  \"title\": \"Первый урок\",\n  \"description\": \"Введение в курс\",\n  \"video_url\": \"https://www.youtube.com/watch?v=lesson1\"\n}", "options": { "raw": { "language": "json" } } }, "url": "{{base_url}}/api/lessons/" }
         },
         {
           "name": "Проверить уроки и их количество в курсе",
@@ -113,7 +113,7 @@
         {
           "name": "Изменить урок",
           "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Урок изменён', function () { pm.response.to.have.status(200); });"] } }],
-          "request": { "method": "PUT", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"course\": {{course_id}},\n  \"title\": \"Урок Django REST\",\n  \"description\": \"Создание первого API\",\n  \"video_url\": \"https://example.com/video-2\"\n}", "options": { "raw": { "language": "json" } } }, "url": "{{base_url}}/api/lessons/{{lesson_id}}/" }
+          "request": { "method": "PUT", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"course\": {{course_id}},\n  \"title\": \"Урок Django REST\",\n  \"description\": \"Создание первого API\",\n  \"video_url\": \"https://www.youtube.com/watch?v=lesson2\"\n}", "options": { "raw": { "language": "json" } } }, "url": "{{base_url}}/api/lessons/{{lesson_id}}/" }
         },
         {
           "name": "Частично изменить урок",
@@ -127,7 +127,7 @@
       "item": [
         {
           "name": "Второй пользователь не видит курс владельца в списке",
-          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('В списке нет чужого курса', function () {", "  pm.response.to.have.status(200);", "  const courses = pm.response.json();", "  pm.expect(courses.some(function (course) { return course.id === Number(pm.collectionVariables.get('course_id')); })).to.eql(false);", "});"] } }],
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('В списке нет чужого курса', function () {", "  pm.response.to.have.status(200);", "  const courses = pm.response.json().results;", "  pm.expect(courses.some(function (course) { return course.id === Number(pm.collectionVariables.get('course_id')); })).to.eql(false);", "});"] } }],
           "request": { "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{other_access_token}}", "type": "string" }] }, "method": "GET", "url": "{{base_url}}/api/courses/" }
         },
         {
@@ -194,6 +194,41 @@
           "name": "Модератор не может удалить урок",
           "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Удаление урока модератору запрещено', function () { pm.response.to.have.status(403); });"] } }],
           "request": { "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{moderator_access_token}}", "type": "string" }] }, "method": "DELETE", "url": "{{base_url}}/api/lessons/{{lesson_id}}/" }
+        }
+      ]
+    },
+    {
+      "name": "Подписки, ссылки и страницы",
+      "item": [
+        {
+          "name": "Добавить подписку",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Подписка добавлена', function () { pm.response.to.have.status(200); pm.expect(pm.response.json().is_subscribed).to.eql(true); });"] } }],
+          "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"course\": {{course_id}}}" }, "url": "{{base_url}}/api/subscriptions/toggle/" }
+        },
+        {
+          "name": "Проверить признак подписки",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Курс отмечен', function () { pm.response.to.have.status(200); pm.expect(pm.response.json().is_subscribed).to.eql(true); });"] } }],
+          "request": { "method": "GET", "url": "{{base_url}}/api/courses/{{course_id}}/" }
+        },
+        {
+          "name": "Удалить подписку",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Подписка удалена', function () { pm.response.to.have.status(200); pm.expect(pm.response.json().is_subscribed).to.eql(false); });"] } }],
+          "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"course\": {{course_id}}}" }, "url": "{{base_url}}/api/subscriptions/toggle/" }
+        },
+        {
+          "name": "Отклонить стороннюю ссылку",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Ссылка отклонена', function () { pm.response.to.have.status(400); pm.expect(pm.response.json()).to.have.property('video_url'); });"] } }],
+          "request": { "method": "PATCH", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"video_url\": \"https://example.org/video\"}" }, "url": "{{base_url}}/api/lessons/{{lesson_id}}/" }
+        },
+        {
+          "name": "Получить страницу курсов",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Страница получена', function () { pm.response.to.have.status(200); pm.expect(pm.response.json().results).to.be.an('array'); });"] } }],
+          "request": { "method": "GET", "url": "{{base_url}}/api/courses/?page_size=2" }
+        },
+        {
+          "name": "Получить страницу уроков",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Страница получена', function () { pm.response.to.have.status(200); pm.expect(pm.response.json().results).to.be.an('array'); });"] } }],
+          "request": { "method": "GET", "url": "{{base_url}}/api/lessons/?page_size=2" }
         }
       ]
     },

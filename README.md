@@ -24,6 +24,7 @@ python manage.py runserver
 | GET, PUT, PATCH, DELETE | `/api/courses/{id}/` | просмотр, изменение, удаление курса |
 | GET, POST | `/api/lessons/` | список уроков, создание |
 | GET, PUT, PATCH, DELETE | `/api/lessons/{id}/` | просмотр, изменение, удаление урока |
+| POST | `/api/subscriptions/toggle/` | добавить или удалить подписку на курс |
 | GET | `/api/payments/` | список платежей с фильтрами и сортировкой |
 | POST | `/api/token/` | получение пары JWT-токенов по email и паролю |
 | POST | `/api/token/refresh/` | обновление access-токена по refresh-токену |
@@ -46,10 +47,28 @@ python manage.py runserver
 Пример создания урока:
 
 ```json
-{"course":1,"title":"Первый урок","description":"Введение","video_url":"https://example.com/video"}
+{"course":1,"title":"Первый урок","description":"Введение","video_url":"https://www.youtube.com/watch?v=example"}
 ```
 
-Для картинок отправляйте запрос как `multipart/form-data`. SQLite используется по умолчанию.
+Для картинок отправляйте запрос как `multipart/form-data`.
+
+## Ссылки, подписки и страницы
+
+В названиях и описаниях курсов и уроков разрешены ссылки только на `youtube.com` и `www.youtube.com`. Поле `video_url` принимает адреса этих сайтов с HTTP или HTTPS.
+
+Отправьте POST с JWT на `/api/subscriptions/toggle/` и телом `{"course": 1}`. Первый запрос добавит подписку, повторный удалит её. В ответе курса поле `is_subscribed` показывает состояние подписки текущего пользователя.
+
+Списки курсов и уроков возвращают `count`, `next`, `previous` и `results`. По умолчанию на странице 5 элементов. Параметры `page` и `page_size` задают номер и размер страницы, максимум 50 элементов.
+
+## Тесты
+
+```powershell
+python -m pip install -r requirements-dev.txt
+python -m coverage run manage.py test --settings=config.test_settings
+python -m coverage report
+```
+
+Для тестов используется отдельная база SQLite в памяти. Основные настройки проекта используют PostgreSQL. Отчёт о покрытии сохранён в `coverage.txt`.
 
 Для регистрации отправьте POST на `/api/users/` с email, паролем и, при необходимости, полями профиля. Пароль сохраняется в хэшированном виде через `create_user`. Затем получите токен запросом POST на `/api/token/` с email и паролем. Передавайте access-токен в заголовке `Authorization: Bearer <токен>`. POST-регистрация и получение/обновление токена доступны без авторизации; остальные API-эндпоинты требуют токен.
 

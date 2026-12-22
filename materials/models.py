@@ -22,3 +22,14 @@ class Lesson(models.Model):
 
     def __str__(self):
         return self.title
+
+
+class Subscription(models.Model):
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="subscriptions", verbose_name="пользователь")
+    course = models.ForeignKey(Course, on_delete=models.CASCADE, related_name="subscriptions", verbose_name="курс")
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=("user", "course"), name="unique_course_subscription")]
+
+    def __str__(self):
+        return f"{self.user} — {self.course}"

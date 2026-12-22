@@ -1,0 +1,9 @@
+[run]
+source = materials,users
+omit =
+    */migrations/*
+    */tests.py
+    */management/commands/*
+
+[report]
+show_missing = True

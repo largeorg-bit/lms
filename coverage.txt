@@ -1,0 +1,22 @@
+Name                           Stmts   Miss  Cover   Missing
+------------------------------------------------------------
+materials\__init__.py              0      0   100%
+materials\admin.py                 5      0   100%
+materials\apps.py                  4      0   100%
+materials\models.py               25      3    88%   12, 24, 35
+materials\paginators.py            5      0   100%
+materials\permissions.py          20      3    85%   43, 46-47
+materials\serializers.py          47      1    98%   41
+materials\urls.py                  3      0   100%
+materials\validators.py           20      2    90%   24-25
+materials\views.py                77      3    96%   40, 50, 59
+users\__init__.py                  0      0   100%
+users\admin.py                    10      0   100%
+users\apps.py                      4      0   100%
+users\management\__init__.py       0      0   100%
+users\models.py                   46      7    85%   12, 19-22, 45, 62
+users\serializers.py              25     11    56%   15-18, 21-27
+users\urls.py                      3      0   100%
+users\views.py                    24      4    83%   14-18
+------------------------------------------------------------
+TOTAL                            318     34    89%
