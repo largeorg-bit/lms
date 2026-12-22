@@ -1,0 +1,84 @@
+{
+  "info": {
+    "name": "LMS — проверка API",
+    "description": "Запросы для проверки CRUD курсов и уроков. Сначала запустите сервер: python manage.py runserver.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "base_url", "value": "http://127.0.0.1:8000" },
+    { "key": "course_id", "value": "" },
+    { "key": "lesson_id", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Курсы",
+      "item": [
+        {
+          "name": "Создать курс",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Курс создан', function () { pm.response.to.have.status(201); });", "pm.collectionVariables.set('course_id', pm.response.json().id);"] } }],
+          "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"title\": \"Курс Django\",\n  \"description\": \"Основы разработки на Django\"\n}", "options": { "raw": { "language": "json" } } }, "url": "{{base_url}}/api/courses/" }
+        },
+        {
+          "name": "Получить список курсов",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Список курсов получен', function () { pm.response.to.have.status(200); });"] } }],
+          "request": { "method": "GET", "url": "{{base_url}}/api/courses/" }
+        },
+        {
+          "name": "Получить один курс",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Курс получен', function () { pm.response.to.have.status(200); });"] } }],
+          "request": { "method": "GET", "url": "{{base_url}}/api/courses/{{course_id}}/" }
+        },
+        {
+          "name": "Изменить курс",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Курс изменён', function () { pm.response.to.have.status(200); });"] } }],
+          "request": { "method": "PUT", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"title\": \"Курс Django REST Framework\",\n  \"description\": \"Создание API\"\n}", "options": { "raw": { "language": "json" } } }, "url": "{{base_url}}/api/courses/{{course_id}}/" }
+        },
+        {
+          "name": "Частично изменить курс",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Курс частично изменён', function () { pm.response.to.have.status(200); });"] } }],
+          "request": { "method": "PATCH", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"description\": \"Краткое описание курса\"\n}", "options": { "raw": { "language": "json" } } }, "url": "{{base_url}}/api/courses/{{course_id}}/" }
+        }
+      ]
+    },
+    {
+      "name": "Уроки",
+      "item": [
+        {
+          "name": "Создать урок",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Урок создан', function () { pm.response.to.have.status(201); });", "pm.collectionVariables.set('lesson_id', pm.response.json().id);"] } }],
+          "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"course\": {{course_id}},\n  \"title\": \"Первый урок\",\n  \"description\": \"Введение в курс\",\n  \"video_url\": \"https://example.com/video\"\n}", "options": { "raw": { "language": "json" } } }, "url": "{{base_url}}/api/lessons/" }
+        },
+        {
+          "name": "Получить список уроков",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Список уроков получен', function () { pm.response.to.have.status(200); });"] } }],
+          "request": { "method": "GET", "url": "{{base_url}}/api/lessons/" }
+        },
+        {
+          "name": "Получить один урок",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Урок получен', function () { pm.response.to.have.status(200); });"] } }],
+          "request": { "method": "GET", "url": "{{base_url}}/api/lessons/{{lesson_id}}/" }
+        },
+        {
+          "name": "Изменить урок",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Урок изменён', function () { pm.response.to.have.status(200); });"] } }],
+          "request": { "method": "PUT", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"course\": {{course_id}},\n  \"title\": \"Урок Django REST\",\n  \"description\": \"Создание первого API\",\n  \"video_url\": \"https://example.com/video-2\"\n}", "options": { "raw": { "language": "json" } } }, "url": "{{base_url}}/api/lessons/{{lesson_id}}/" }
+        },
+        {
+          "name": "Частично изменить урок",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Урок частично изменён', function () { pm.response.to.have.status(200); });"] } }],
+          "request": { "method": "PATCH", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"description\": \"Обновлённое описание урока\"\n}", "options": { "raw": { "language": "json" } } }, "url": "{{base_url}}/api/lessons/{{lesson_id}}/" }
+        },
+        {
+          "name": "Удалить урок",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Урок удалён', function () { pm.response.to.have.status(204); });"] } }],
+          "request": { "method": "DELETE", "url": "{{base_url}}/api/lessons/{{lesson_id}}/" }
+        }
+      ]
+    },
+    {
+      "name": "Удалить курс",
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Курс удалён', function () { pm.response.to.have.status(204); });"] } }],
+      "request": { "method": "DELETE", "url": "{{base_url}}/api/courses/{{course_id}}/" }
+    }
+  ]
+}
