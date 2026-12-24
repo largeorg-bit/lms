@@ -1,5 +1,8 @@
+from decimal import Decimal
+
 from django.db import models
 from django.conf import settings
+from django.core.validators import MinValueValidator
 
 
 class Course(models.Model):
@@ -7,6 +10,13 @@ class Course(models.Model):
     title = models.CharField("название", max_length=200)
     preview = models.ImageField("превью", upload_to="courses/", blank=True, null=True)
     description = models.TextField("описание", blank=True)
+    price = models.DecimalField(
+        "цена в рублях",
+        max_digits=10,
+        decimal_places=2,
+        default=Decimal("0.00"),
+        validators=[MinValueValidator(Decimal("0.00"))],
+    )
 
     def __str__(self):
         return self.title
@@ -19,6 +29,13 @@ class Lesson(models.Model):
     description = models.TextField("описание", blank=True)
     preview = models.ImageField("превью", upload_to="lessons/", blank=True, null=True)
     video_url = models.URLField("ссылка на видео", blank=True)
+    price = models.DecimalField(
+        "цена в рублях",
+        max_digits=10,
+        decimal_places=2,
+        default=Decimal("0.00"),
+        validators=[MinValueValidator(Decimal("0.00"))],
+    )
 
     def __str__(self):
         return self.title

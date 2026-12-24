@@ -16,6 +16,8 @@ python manage.py create_moderator_group
 python manage.py runserver
 ```
 
+Для документации откройте Swagger UI по адресу `/api/docs/` или ReDoc по адресу `/api/redoc/`. OpenAPI-схема доступна в JSON по адресу `/api/schema/`.
+
 ## API
 
 | Метод | URL | Действие |
@@ -26,6 +28,7 @@ python manage.py runserver
 | GET, PUT, PATCH, DELETE | `/api/lessons/{id}/` | просмотр, изменение, удаление урока |
 | POST | `/api/subscriptions/toggle/` | добавить или удалить подписку на курс |
 | GET | `/api/payments/` | список платежей с фильтрами и сортировкой |
+| POST | `/api/payments/stripe/checkout/` | создать Stripe Checkout для платного курса или урока |
 | POST | `/api/token/` | получение пары JWT-токенов по email и паролю |
 | POST | `/api/token/refresh/` | обновление access-токена по refresh-токену |
 | GET | `/api/users/` | список пользователей (нужен токен) |
@@ -41,13 +44,13 @@ python manage.py runserver
 Пример создания курса:
 
 ```json
-{"title":"Django с нуля","description":"Основы разработки на Django"}
+{"title":"Django с нуля","description":"Основы разработки на Django","price":"1500.00"}
 ```
 
 Пример создания урока:
 
 ```json
-{"course":1,"title":"Первый урок","description":"Введение","video_url":"https://www.youtube.com/watch?v=example"}
+{"course":1,"title":"Первый урок","description":"Введение","video_url":"https://www.youtube.com/watch?v=example","price":"500.00"}
 ```
 
 Для картинок отправляйте запрос как `multipart/form-data`.
@@ -59,6 +62,20 @@ python manage.py runserver
 Отправьте POST с JWT на `/api/subscriptions/toggle/` и телом `{"course": 1}`. Первый запрос добавит подписку, повторный удалит её. В ответе курса поле `is_subscribed` показывает состояние подписки текущего пользователя.
 
 Списки курсов и уроков возвращают `count`, `next`, `previous` и `results`. По умолчанию на странице 5 элементов. Параметры `page` и `page_size` задают номер и размер страницы, максимум 50 элементов.
+
+## Оплата через Stripe
+
+Укажите в `.env` тестовый секретный ключ Stripe из раздела Developers → API keys. Значение начинается с `sk_test_`. Заполните `STRIPE_SUCCESS_URL` и `STRIPE_CANCEL_URL` адресами страниц, куда Stripe вернёт пользователя после оплаты или отмены. В адресе успешного возврата передайте `session_id={CHECKOUT_SESSION_ID}`. Учебная интеграция использует валюту `rub`.
+
+Курс и урок получают поле `price` в рублях. Отправьте авторизованный запрос POST на `/api/payments/stripe/checkout/` с ID одного материала:
+
+```json
+{"course":1}
+```
+
+Для оплаты урока укажите `{"lesson": 1}`. Материал должен иметь положительную цену. Сервер создаёт продукт, цену и Checkout Session в Stripe. Цена передаётся в минимальных единицах валюты, поэтому сумма умножается на 100. В ответе сохраняются ID продукта, цены и сессии, сумма платежа и ссылка `payment_url`. При ошибке Stripe API возвращает понятное описание с кодом 502. Если ключ или URL возврата не настроены, вернётся 503.
+
+Оплата тестовыми картами работает только с тестовым ключом Stripe. Статус платежа автоматически не обновляется, так как эта учебная интеграция не использует вебхуки. Реализация использует последовательность создания продукта, цены и Checkout Session из документации [Stripe Products](https://docs.stripe.com/api/products/create), [Stripe Prices](https://docs.stripe.com/api/prices/create) и [Stripe Checkout Sessions](https://docs.stripe.com/api/checkout/sessions/create). Суммы Stripe передаются в минимальных единицах валюты согласно [правилам валют](https://docs.stripe.com/currencies).
 
 ## Тесты
 
@@ -86,4 +103,4 @@ python -m coverage report
 python manage.py create_sample_payments
 ```
 
-Список платежей можно сортировать по дате параметром `ordering=payment_date` или `ordering=-payment_date`. Доступны фильтры `course` и `lesson` по ID, а также `payment_method` со значениями `cash` или `transfer`. Например: `/api/payments/?payment_method=transfer&ordering=-payment_date` (также нужен JWT-токен).
+Список платежей можно сортировать по дате параметром `ordering=payment_date` или `ordering=-payment_date`. Доступны фильтры `course` и `lesson` по ID, а также `payment_method` со значениями `cash`, `transfer` и `stripe`. Например: `/api/payments/?payment_method=transfer&ordering=-payment_date` (также нужен JWT-токен).

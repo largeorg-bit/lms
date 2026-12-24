@@ -49,6 +49,7 @@ class Payment(models.Model):
     PAYMENT_METHODS = [
         ("cash", "Наличные"),
         ("transfer", "Перевод на счет"),
+        ("stripe", "Stripe"),
     ]
 
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="payments", verbose_name="пользователь")
@@ -57,6 +58,10 @@ class Payment(models.Model):
     lesson = models.ForeignKey("materials.Lesson", on_delete=models.SET_NULL, related_name="payments", blank=True, null=True, verbose_name="оплаченный урок")
     amount = models.DecimalField("сумма оплаты", max_digits=10, decimal_places=2)
     payment_method = models.CharField("способ оплаты", max_length=20, choices=PAYMENT_METHODS)
+    stripe_product_id = models.CharField("ID продукта Stripe", max_length=100, blank=True)
+    stripe_price_id = models.CharField("ID цены Stripe", max_length=100, blank=True)
+    stripe_session_id = models.CharField("ID сессии Stripe", max_length=150, blank=True)
+    payment_url = models.URLField("ссылка на оплату", blank=True)
 
     def __str__(self):
         return f"{self.user} — {self.amount}"
