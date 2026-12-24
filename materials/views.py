@@ -1,6 +1,13 @@
 from django.contrib.auth import get_user_model
 from django.db import transaction
 from django.shortcuts import get_object_or_404
+from drf_spectacular.utils import (
+    OpenApiParameter,
+    OpenApiResponse,
+    OpenApiTypes,
+    extend_schema,
+    extend_schema_view,
+)
 from rest_framework import generics, serializers, viewsets
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
@@ -12,7 +19,28 @@ from .permissions import IsModerator, IsModeratorOrOwner, IsNotModerator, IsOwne
 from .serializers import CourseSerializer, LessonSerializer
 
 
+@extend_schema_view(
+    list=extend_schema(
+        tags=["Курсы"],
+        summary="Получить список курсов",
+        parameters=[
+            OpenApiParameter(
+                "page_size",
+                OpenApiTypes.INT,
+                OpenApiParameter.QUERY,
+                description="Количество курсов на странице. По умолчанию 5, максимум 50.",
+            ),
+        ],
+    ),
+    create=extend_schema(tags=["Курсы"], summary="Создать курс"),
+    retrieve=extend_schema(tags=["Курсы"], summary="Получить курс"),
+    update=extend_schema(tags=["Курсы"], summary="Изменить курс"),
+    partial_update=extend_schema(tags=["Курсы"], summary="Частично изменить курс"),
+    destroy=extend_schema(tags=["Курсы"], summary="Удалить курс"),
+)
 class CourseViewSet(viewsets.ModelViewSet):
+    """CRUD курсов. Списки постраничные, обычный пользователь видит свои курсы."""
+
     queryset = Course.objects.all().order_by("id").prefetch_related("lessons")
     serializer_class = CourseSerializer
     pagination_class = MaterialPagination
@@ -40,7 +68,24 @@ class CourseViewSet(viewsets.ModelViewSet):
         serializer.save(owner=self.request.user)
 
 
+@extend_schema_view(
+    get=extend_schema(
+        tags=["Уроки"],
+        summary="Получить список уроков",
+        parameters=[
+            OpenApiParameter(
+                "page_size",
+                OpenApiTypes.INT,
+                OpenApiParameter.QUERY,
+                description="Количество уроков на странице. По умолчанию 5, максимум 50.",
+            ),
+        ],
+    ),
+    post=extend_schema(tags=["Уроки"], summary="Создать урок"),
+)
 class LessonListCreateAPIView(generics.ListCreateAPIView):
+    """Получить страницу уроков или создать урок своего курса."""
+
     queryset = Lesson.objects.all().order_by("id")
     serializer_class = LessonSerializer
     pagination_class = MaterialPagination
@@ -63,7 +108,15 @@ class LessonListCreateAPIView(generics.ListCreateAPIView):
         serializer.save(owner=self.request.user)
 
 
+@extend_schema_view(
+    get=extend_schema(tags=["Уроки"], summary="Получить урок"),
+    put=extend_schema(tags=["Уроки"], summary="Изменить урок"),
+    patch=extend_schema(tags=["Уроки"], summary="Частично изменить урок"),
+    delete=extend_schema(tags=["Уроки"], summary="Удалить урок"),
+)
 class LessonRetrieveUpdateDestroyAPIView(generics.RetrieveUpdateDestroyAPIView):
+    """Просмотр и изменение своего урока; модератор может менять любые уроки."""
+
     queryset = Lesson.objects.all()
     serializer_class = LessonSerializer
 
@@ -84,9 +137,30 @@ class SubscriptionRequestSerializer(serializers.Serializer):
     course = serializers.IntegerField(min_value=1)
 
 
+class SubscriptionResponseSerializer(serializers.Serializer):
+    message = serializers.CharField()
+    is_subscribed = serializers.BooleanField()
+
+
 class SubscriptionAPIView(APIView):
+    """Переключить подписку текущего пользователя на указанный курс."""
+
     permission_classes = [IsAuthenticated]
 
+    @extend_schema(
+        tags=["Подписки"],
+        summary="Переключить подписку на курс",
+        description=(
+            "Принимает ID курса. Создаёт подписку, если её ещё нет, либо удаляет "
+            "существующую подписку этого пользователя."
+        ),
+        request=SubscriptionRequestSerializer,
+        responses={
+            200: SubscriptionResponseSerializer,
+            400: OpenApiResponse(description="Некорректный ID курса."),
+            404: OpenApiResponse(description="Курс не найден."),
+        },
+    )
     def post(self, request):
         serializer = SubscriptionRequestSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)

@@ -1,4 +1,6 @@
 from rest_framework import serializers
+from drf_spectacular.types import OpenApiTypes
+from drf_spectacular.utils import extend_schema_field
 
 from .models import Course, Lesson
 from .validators import validate_material_text, validate_youtube_url
@@ -35,7 +37,8 @@ class CourseSerializer(serializers.ModelSerializer):
     lessons = LessonSerializer(many=True, read_only=True)
     is_subscribed = serializers.SerializerMethodField()
 
-    def get_is_subscribed(self, obj):
+    @extend_schema_field(OpenApiTypes.BOOL)
+    def get_is_subscribed(self, obj) -> bool:
         request = self.context.get("request")
         if not request or not request.user.is_authenticated:
             return False
@@ -50,7 +53,8 @@ class CourseSerializer(serializers.ModelSerializer):
                     raise serializers.ValidationError({field: exc.detail})
         return attrs
 
-    def get_lesson_count(self, obj):
+    @extend_schema_field(OpenApiTypes.INT)
+    def get_lesson_count(self, obj) -> int:
         return obj.lessons.count()
 
     class Meta:
