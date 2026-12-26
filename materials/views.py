@@ -1,3 +1,7 @@
+from datetime import timedelta
+
+from django.utils import timezone
+from .tasks import notify_course_subscribers
 from django.contrib.auth import get_user_model
 from django.db import transaction
 from django.shortcuts import get_object_or_404
@@ -66,6 +70,16 @@ class CourseViewSet(viewsets.ModelViewSet):
 
     def perform_create(self, serializer):
         serializer.save(owner=self.request.user)
+
+    @transaction.atomic
+    def perform_update(self, serializer):
+        course = Course.objects.select_for_update().get(pk=serializer.instance.pk)
+        serializer.instance = course
+        now = timezone.now()
+        recent = course.updated_at and now - course.updated_at < timedelta(hours=4)
+        serializer.save(updated_at=now)
+        if not recent:
+            transaction.on_commit(lambda: notify_course_subscribers.delay(course.pk), robust=True)
 
 
 @extend_schema_view(
